@@ -89,12 +89,18 @@ function New-GoogleAuthenticationFactory
 			#- For AAD federated authentication: the federated token directly without exchanging for a service account token
 		$ImpersonationEmail,
 
-		[Parameter(Mandatory, ParameterSetName='AadFederated')]
+		[Parameter(ParameterSetName='AadFederated')]
 		[object]
 			#instance of AAD Authentication Factory configured for federated credentials
 		$AadAuthenticationFactory,
 
-		[Parameter(Mandatory, ParameterSetName='AadFederated')]
+		[Parameter(ParameterSetName='AadFederated')]
+        [string]
+            #Access token obtained externaly
+            #useful when AadAuthenticationFactory is not available and token is obtained externally
+        $AadAccessToken,
+
+        [Parameter(Mandatory, ParameterSetName='AadFederated')]
 		[ValidatePattern('^//')]
 		[string]
 			#Resource ID of the Google workload identity provider configured in Azure AD
@@ -125,12 +131,16 @@ function New-GoogleAuthenticationFactory
 		{
 			'AadFederated'
 			{
+                if(-not [string]::IsNullOrEmpty($AadAccessToken))
+                {
+                    Write-Verbose "Using externally obtained Azure AD access token"
+                }
 				if(-not [string]::IsNullOrEmpty($ImpersonationEmail))
 				{
 					Write-Verbose "Using impersonation for service account $ImpersonationEmail"
 				}
 				Write-Verbose "Creating Google authentication factory using Azure AD federated credentials"
-				$script:GoogleTokenProvider = [GoogleTokenProvider]::new($AadAuthenticationFactory, $WorkloadIdentityProviderResourceId, $ImpersonationEmail, $Scopes, $Name, $AiLogger)
+				$script:GoogleTokenProvider = [GoogleTokenProvider]::new($AadAuthenticationFactory, $AadAccessToken, $WorkloadIdentityProviderResourceId, $ImpersonationEmail, $Scopes, $Name, $AiLogger)
 				break;
 			}
 			'ClientSecret'
